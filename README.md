@@ -1,65 +1,42 @@
 # lilinks
 
-A lightweight Python utility that extracts UTC timestamps encoded in LinkedIn post URLs and produces a CSV containing the posting timestamp and cleaned URL.
+A lightweight Python utility that extracts the timestamp encoded in a LinkedIn post activity ID and writes the result, with a cleaned URL, to CSV.
 
-The utility uses local timestamp decoding. It does not access LinkedIn, require authentication, use private APIs, or scrape web pages.
+Timestamp decoding is performed locally. The utility does not access LinkedIn, authenticate, call private APIs, or scrape web pages. The decoded value is an activity-ID-derived timestamp, not independently verified publication metadata.
 
 ## Features
 
-- Extracts the 19-digit LinkedIn activity ID from post URLs.
-- Decodes the timestamp embedded in the activity ID.
-- Produces UTC timestamps with millisecond precision.
-- Removes URL query parameters and fragments, including tracking parameters such as `utm_source`, `utm_medium`, and `trk`.
-- Processes large input files incrementally without loading the entire file into memory.
-- Preserves duplicate URLs.
-- Retains invalid entries in the output CSV for subsequent review.
-- Writes output atomically to avoid publishing incomplete CSV files.
-- Requires no third-party runtime dependencies.
+- Extracts a 19-digit LinkedIn activity ID from a URL.
+- Decodes its embedded Unix-millisecond timestamp and formats it as UTC.
+- Removes query parameters and fragments from accepted LinkedIn URLs.
+- Processes input incrementally rather than loading the whole file into memory.
+- Preserves duplicate entries and retains invalid nonblank entries for review.
+- Writes through a temporary file in the destination directory before replacing the destination.
+- Has no third-party runtime dependencies.
 
 ## Requirements
 
 - Python 3.11 or later.
 - [uv](https://docs.astral.sh/uv/).
 
-## Project Structure
-
-```text
-linkedin-post-time/
-├── pyproject.toml
-├── README.md
-├── linkedin_posts_to_csv.py
-└── tests/
-    ├── __init__.py
-    └── test_linkedin_posts_to_csv.py
-```
-
 ## Usage
 
-### Basic usage
+The input is a UTF-8 text file containing one LinkedIn URL per line. Blank lines are ignored.
 
-The input is a UTF-8 text file containing one LinkedIn post URL per line.
-
-Example: `linkedin_urls.txt`
+`linkedin_urls.txt`:
 
 ```text
 https://www.linkedin.com/posts/username_activity-7218859278495813634-nG42?utm_medium=member_desktop
 https://www.linkedin.com/posts/anotheruser_activity-7357083005376458752-abc?trk=public_post
 ```
 
-Run the utility:
+Run:
 
 ```powershell
 uv run linkedin_posts_to_csv.py linkedin_urls.txt linkedin_posts.csv
 ```
 
-### Output
-
-The resulting CSV contains two columns:
-
-- `timestamp_utc`: Decoded posting timestamp in UTC.
-- `url`: LinkedIn post URL without query parameters or fragments.
-
-Example:
+The CSV has two columns, `timestamp_utc` and `url`:
 
 ```csv
 timestamp_utc,url
@@ -67,7 +44,7 @@ timestamp_utc,url
 2025-08-01T16:21:16.474Z,https://www.linkedin.com/posts/anotheruser_activity-7357083005376458752-abc
 ```
 
-Timestamps use ISO 8601 format with millisecond precision.
+Timestamps use ISO 8601 UTC notation with millisecond precision and a trailing `Z`. CSV quoting is handled by Python's `csv` module; the examples omit quotes because these values do not require them.
 
 ### Absolute paths
 
@@ -83,113 +60,36 @@ On Linux/macOS:
 
 ```bash
 chmod +x linkedin_posts_to_csv.py
-
 ./linkedin_posts_to_csv.py input.txt output.csv
 ```
 
-The script uses PEP 723 inline metadata, allowing uv to execute it independently of the project environment.
+The script declares PEP 723 inline metadata, so uv can run it without installing third-party runtime dependencies.
 
-## How Timestamp Decoding Works
+## Processing and errors
 
-LinkedIn post URLs commonly contain an activity identifier resembling:
+Each nonblank input line is processed independently. Accepted URLs are normalized by removing query parameters and fragments. If a line is invalid, the program writes a warning to stderr, preserves the stripped original line in the CSV, and leaves its timestamp field empty. Processing continues.
 
-```text
-activity-7218859278495813634
-```
+| Exit code | Meaning |
+|---|---|
+| `0` | All nonblank entries processed successfully. |
+| `1` | Processing completed, but at least one entry was invalid. |
+| `2` | A processing-level error prevented successful completion. |
 
-The 19-digit activity ID encodes a timestamp using a Snowflake-like bit structure.
+The Python API function `process_file(input_path, output_path)` returns a tuple: `(successful_count, failed_count)`. It rejects identical resolved input and output paths. Input is read as UTF-8 with an optional BOM; malformed byte sequences are replaced during decoding.
 
-The decoder extracts the upper 41 bits:
+## Timestamp decoding
+
+The activity ID is a 19-digit integer. The implementation obtains the candidate Unix timestamp in milliseconds by shifting the ID right 22 bits:
 
 ```python
 timestamp_ms = post_id >> 22
 ```
 
-These bits represent Unix milliseconds.
+The lower 22 bits do not contribute to the decoded timestamp. The resulting value is converted to a timezone-aware UTC datetime. The implementation also rejects IDs outside its configured numeric range and decoded timestamps outside 2003-01-01 through 2100-01-01 UTC.
 
-The resulting timestamp is converted to a timezone-aware UTC datetime.
-
-**Important:** LinkedIn's timestamp calculation does not use Twitter's custom Snowflake epoch. Adding Twitter's epoch would produce an incorrect result.
-
-## Error Handling
-
-Invalid entries do not terminate batch processing.
-
-Instead:
-
-- A warning is written to stderr identifying the input line.
-- The original URL is retained in the CSV.
-- The corresponding `timestamp_utc` field is left empty.
-
-Blank input lines are ignored.
-
-### Exit Codes
-
-| Exit code | Meaning |
-|---|---|
-| `0` | All nonblank entries processed successfully. |
-| `1` | Processing completed, but one or more entries were invalid. |
-| `2` | Processing-level error prevented successful completion. |
-
-## Development
-
-### Install development dependencies
-
-```powershell
-uv sync
-```
-
-This installs the development dependency group defined in `pyproject.toml` and creates or updates `uv.lock`.
-
-### Run automated tests
-
-```powershell
-uv run pytest -v
-```
-
-### Run tests with coverage
-
-```powershell
-uv run pytest --cov --cov-report=term-missing
-```
-
-The project currently requires at least 90% code coverage.
-
-### Lint
-
-```powershell
-uv run ruff check .
-```
-
-### Format
-
-```powershell
-uv run ruff format .
-```
-
-### Verify formatting
-
-```powershell
-uv run ruff format --check .
-```
-
-### Recommended verification sequence
-
-```powershell
-uv sync
-
-uv run pytest -v
-
-uv run pytest --cov --cov-report=term-missing
-
-uv run ruff check .
-
-uv run ruff format --check .
-```
+This is a deterministic decoding rule implemented by this project. It is not a claim that every decoded value equals LinkedIn's authoritative publication time.
 
 ## Python API
-
-The main processing function can also be imported and called from another Python program.
 
 ```python
 from pathlib import Path
@@ -205,9 +105,7 @@ print(f"Successfully processed: {successful}")
 print(f"Invalid entries: {failed}")
 ```
 
-The function returns a tuple containing the successful and failed entry counts.
-
-Additional functions are available for individual URL processing:
+Individual URL helpers are also available:
 
 ```python
 from linkedin_posts_to_csv import (
@@ -217,46 +115,54 @@ from linkedin_posts_to_csv import (
 )
 
 url = "https://www.linkedin.com/posts/username_activity-7218859278495813634-nG42"
-
 cleaned_url = clean_linkedin_url(url)
 post_id = extract_post_id(cleaned_url)
-posted_at = get_post_datetime(cleaned_url)
-
-print(cleaned_url)
-print(post_id)
-print(posted_at.isoformat())
+decoded_at = get_post_datetime(cleaned_url)
 ```
 
-## Accuracy and Limitations
+## Development
 
-The timestamp is derived from the activity ID, not retrieved from LinkedIn's authoritative publication metadata.
+Install the development dependency group:
 
-Consequently:
+```powershell
+uv sync
+```
 
-- The decoded timestamp represents the time encoded in the activity ID.
-- It does not independently establish that the post exists.
-- It does not independently verify the original author's publication time.
-- Reposts and other activity types may require additional interpretation.
-- The utility does not validate timestamps against LinkedIn itself.
+Run the verification commands:
 
-The timestamp decoder should therefore be regarded as a deterministic local decoder, not an independently verified publication-date service.
+```powershell
+uv run pytest -v
+uv run pytest --cov --cov-report=term-missing
+uv run ruff check .
+uv run ruff format --check .
+```
+
+Coverage is configured to fail below 90%. Ruff uses an 88-character line length, targets Python 3.11, and enables E, F, I, UP, and B rules. See [CONTRIBUTING](docs/CONTRIBUTING.md) for the full verification gate and [verification guidance](docs/verification/README.md) for recording independent evidence.
+
+## Project structure
+
+```text
+lilinks/
+├── ADRs/                  # Architecture decisions and template
+├── docs/                  # Architecture, contribution, verification guidance
+├── tests/                 # Automated tests
+├── tools/                 # Repository maintenance tools
+├── linkedin_posts_to_csv.py
+├── pyproject.toml
+└── uv.lock
+```
+
+## Accuracy and limitations
+
+The timestamp is derived from the activity ID; it is not retrieved from LinkedIn's authoritative publication metadata. Decoding does not prove that a post exists or independently verify when its author published it. Reposts and other activity types may require additional interpretation. The utility does not validate decoded timestamps against LinkedIn.
+
+The URL checks are implementation-level acceptance rules, not a complete specification of every URL LinkedIn may issue. See the proposed ADRs in [ADRs](ADRs/_README.md) for the decisions and evidence currently documented.
 
 ## Dependencies
 
-### Runtime
-
-No third-party dependencies.
-
-### Development
-
-Development dependencies are managed by uv in `pyproject.toml`:
-
-- pytest
-- pytest-cov
-- Ruff
+- Runtime: none beyond the Python standard library.
+- Development: pytest, pytest-cov, and Ruff, managed by uv in `pyproject.toml`.
 
 ## License
 
-MIT License.
-
-See [LICENSE](LICENSE) for details.
+MIT License. See [LICENSE-MIT](LICENSE-MIT) for details.
