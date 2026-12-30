@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """adr_check.py - check every ADR against ADRs/_README.md and adr-template.md.
 
-Usage (stdlib only):  uv run tools/adr_check.py [REPO_ROOT]      (default: current directory)
+Usage (stdlib only):
+    uv run tools/adr_check.py [REPO_ROOT]
+
+REPO_ROOT defaults to the current directory.
+
 Exit code 1 if any FAIL is reported; WARN and INFO never fail the run.
 
 Rules taken from ADRs/_README.md:
@@ -90,7 +94,8 @@ for p in adr_files:
         add(
             "INFO" if f in GRANDFATHERED else "FAIL",
             f,
-            f"R5 {'optional' if f in GRANDFATHERED else 'required (new ADR)'} sections absent: {', '.join(miss)}",
+            f"R5 {'optional' if f in GRANDFATHERED else 'required (new ADR)'} "
+            f"sections absent: {', '.join(miss)}",
         )
     mo = re.search(r"(?ms)^## Considered Options\n(.*?)(?=^## )", body)
     n = len(re.findall(r"(?m)^(?:[\*\-] |\d+\. )", mo.group(1))) if mo else 0
@@ -105,14 +110,20 @@ for p in adr_files:
         add(
             "WARN",
             f,
-            "R3 no Status history under the title, yet the text records an amendment or proposal",
+            (
+                "R3 no Status history under the title, yet the text "
+                "records an amendment or proposal"
+            ),
         )
     dates = re.findall(r"\b(20\d\d-\d\d-\d\d)\b", histtxt)
     if dates and fm.get("date") and max(dates) > fm["date"]:
         add(
             "FAIL",
             f,
-            f"R6 date {fm['date']} is older than {max(dates)} recorded in the Status history",
+            (
+                f"R6 date {fm['date']} is older than {max(dates)} "
+                "recorded in the Status history"
+            ),
         )
     if not hist and fm.get("date"):
         later = sorted(
@@ -124,7 +135,11 @@ for p in adr_files:
             add(
                 "WARN",
                 f,
-                f"R6 no Status history, but the text carries dates after its front-matter date {fm['date']} (latest {later[-1]}): edited in place without a dated note?",
+                (
+                    f"R6 no Status history, but the text carries dates after "
+                    f"its front-matter date {fm['date']} "
+                    f"(latest {later[-1]}): edited in place without a dated note?"
+                ),
             )
     for sup_at in re.finditer(r"(?i)partly superseded|superseded in part", region):
         nxt_link = re.match(
@@ -134,14 +149,20 @@ for p in adr_files:
             add(
                 "FAIL",
                 f,
-                "R8 says partly superseded but the next link is not an existing ADR file",
+                (
+                    "R8 says partly superseded but the next link is not "
+                    "an existing ADR file"
+                ),
             )
     extra = [h for h in h2 if h not in TEMPLATE_H2]
     if extra:
         add(
             "WARN",
             f,
-            f"R4 non-template section(s) after acceptance: {'; '.join(e[:48] for e in extra)}",
+            (
+                "R4 non-template section(s) after acceptance: "
+                f"{'; '.join(e[:48] for e in extra)}"
+            ),
         )
     for link in re.findall(r"\]\(([\w\./\-]+)(?:#[^)\s]*)?\)", body):
         if not re.match(r"[a-z]+:", link) and not repo.has_link("ADRs/" + p.name, link):
@@ -161,6 +182,7 @@ for lv, f, msg in sorted(results, key=lambda r: (order[r[0]], r[1])):
 counts = {k: sum(1 for r in results if r[0] == k) for k in order}
 n_adr = len([p for p in adr_files if p.name not in ("_README.md", "adr-template.md")])
 print(
-    f"\n{n_adr} ADRs checked: FAIL={counts['FAIL']} WARN={counts['WARN']} INFO={counts['INFO']}"
+    f"\n{n_adr} ADRs checked: "
+    f"FAIL={counts['FAIL']} WARN={counts['WARN']} INFO={counts['INFO']}"
 )
 sys.exit(1 if counts["FAIL"] else 0)
