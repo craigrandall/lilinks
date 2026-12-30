@@ -22,11 +22,14 @@ Rules taken from ADRs/_README.md:
      file that exists (partial supersession, ADRs/_README.md)      FAIL
   R7 the ADR lists at least 2 considered options (qualification c) FAIL
 """
+
 import pathlib
 import re
 import sys
 
-sys.dont_write_bytecode = True   # leave no __pycache__ beside the tools (nothing to ignore or commit)
+sys.dont_write_bytecode = (
+    True  # leave no __pycache__ beside the tools (nothing to ignore or commit)
+)
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from _repo_files import Repo  # noqa: E402
 
@@ -35,8 +38,12 @@ if hasattr(sys.stdout, "reconfigure"):
 
 root = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else ".")
 adrs = root / "ADRs"
-repo = Repo(root)       # the files git tracks or would add; .gitignore applies (tools/_repo_files.py)
-adr_files = sorted(q for q in adrs.glob("*.md") if repo.has(q.relative_to(root).as_posix()))
+repo = Repo(
+    root
+)  # the files git tracks or would add; .gitignore applies (tools/_repo_files.py)
+adr_files = sorted(
+    q for q in adrs.glob("*.md") if repo.has(q.relative_to(root).as_posix())
+)
 STATUS = {"proposed", "rejected", "accepted", "deprecated", "superseded"}
 REQUIRED = ["Context and Problem Statement", "Considered Options", "Decision Outcome"]
 OPTIONAL = ["Decision Drivers", "Pros and Cons of the Options", "More Information"]
@@ -64,7 +71,7 @@ for p in adr_files:
             if ":" in line and not line.startswith("#"):
                 k, v = line.split(":", 1)
                 fm[k.strip()] = v.strip().strip('"')
-    body = t[m.end():] if m else t
+    body = t[m.end() :] if m else t
     for k in ("status", "date", "decision-makers", "consulted", "informed"):
         if k not in fm:
             add("FAIL", f, f"R5 front matter lacks `{k}`")
@@ -80,36 +87,68 @@ for p in adr_files:
             add("FAIL", f, f"R5 required section missing: {s}")
     miss = [s for s in OPTIONAL if s not in h2] + [s for s in OPT3 if s not in h3]
     if miss:
-        add("INFO" if f in GRANDFATHERED else "FAIL", f, f"R5 {'optional' if f in GRANDFATHERED else 'required (new ADR)'} sections absent: {', '.join(miss)}")
+        add(
+            "INFO" if f in GRANDFATHERED else "FAIL",
+            f,
+            f"R5 {'optional' if f in GRANDFATHERED else 'required (new ADR)'} sections absent: {', '.join(miss)}",
+        )
     mo = re.search(r"(?ms)^## Considered Options\n(.*?)(?=^## )", body)
     n = len(re.findall(r"(?m)^(?:[\*\-] |\d+\. )", mo.group(1))) if mo else 0
     if n < 2:
         add("FAIL", f, f"R7 only {n} considered option(s)")
     h1 = re.search(r"(?m)^# .*$", body)
-    nxt = re.search(r"(?m)^## ", body[h1.end():]) if h1 else None
-    region = body[h1.end(): h1.end() + nxt.start()] if h1 and nxt else ""
+    nxt = re.search(r"(?m)^## ", body[h1.end() :]) if h1 else None
+    region = body[h1.end() : h1.end() + nxt.start()] if h1 and nxt else ""
     hist = re.search(r"(?i)status history", region)
     histtxt = region if hist else ""
     if not hist and re.search(r"(?i)amend|proposed 20", body):
-        add("WARN", f, "R3 no Status history under the title, yet the text records an amendment or proposal")
+        add(
+            "WARN",
+            f,
+            "R3 no Status history under the title, yet the text records an amendment or proposal",
+        )
     dates = re.findall(r"\b(20\d\d-\d\d-\d\d)\b", histtxt)
     if dates and fm.get("date") and max(dates) > fm["date"]:
-        add("FAIL", f, f"R6 date {fm['date']} is older than {max(dates)} recorded in the Status history")
+        add(
+            "FAIL",
+            f,
+            f"R6 date {fm['date']} is older than {max(dates)} recorded in the Status history",
+        )
     if not hist and fm.get("date"):
-        later = sorted(d for d in set(re.findall(r"\b(20\d\d-\d\d-\d\d)\b", body)) if d > fm["date"])
+        later = sorted(
+            d
+            for d in set(re.findall(r"\b(20\d\d-\d\d-\d\d)\b", body))
+            if d > fm["date"]
+        )
         if later:
-            add("WARN", f, f"R6 no Status history, but the text carries dates after its front-matter date {fm['date']} (latest {later[-1]}): edited in place without a dated note?")
+            add(
+                "WARN",
+                f,
+                f"R6 no Status history, but the text carries dates after its front-matter date {fm['date']} (latest {later[-1]}): edited in place without a dated note?",
+            )
     for sup_at in re.finditer(r"(?i)partly superseded|superseded in part", region):
-        nxt_link = re.match(r"[^\[]*\[[^\]]*\]\(([\w\-]+\.md)\)", region[sup_at.end():])
+        nxt_link = re.match(
+            r"[^\[]*\[[^\]]*\]\(([\w\-]+\.md)\)", region[sup_at.end() :]
+        )
         if not (nxt_link and repo.has("ADRs/" + nxt_link.group(1))):
-            add("FAIL", f, "R8 says partly superseded but the next link is not an existing ADR file")
+            add(
+                "FAIL",
+                f,
+                "R8 says partly superseded but the next link is not an existing ADR file",
+            )
     extra = [h for h in h2 if h not in TEMPLATE_H2]
     if extra:
-        add("WARN", f, f"R4 non-template section(s) after acceptance: {'; '.join(e[:48] for e in extra)}")
+        add(
+            "WARN",
+            f,
+            f"R4 non-template section(s) after acceptance: {'; '.join(e[:48] for e in extra)}",
+        )
     for link in re.findall(r"\]\(([\w\./\-]+)(?:#[^)\s]*)?\)", body):
         if not re.match(r"[a-z]+:", link) and not repo.has_link("ADRs/" + p.name, link):
             add("FAIL", f, f"R2 link does not resolve: {link}")
-    for sp in set(re.findall(r"`((?:src|docs|ADRs|tests|\.github)/[\w\-\./]+\.\w+)`", body)):
+    for sp in set(
+        re.findall(r"`((?:src|docs|ADRs|tests|\.github)/[\w\-\./]+\.\w+)`", body)
+    ):
         if not repo.has(sp):
             add("FAIL", f, f"R2 cited path does not exist: {sp}")
     for sc in sorted(set(re.findall(r"\b([\w\-]+\.(?:ps1|py))\b", body))):
@@ -120,6 +159,8 @@ order = {"FAIL": 0, "WARN": 1, "INFO": 2}
 for lv, f, msg in sorted(results, key=lambda r: (order[r[0]], r[1])):
     print(f"{lv:4} {f[:52]:52} {msg}")
 counts = {k: sum(1 for r in results if r[0] == k) for k in order}
-n_adr = len([p for p in adr_files if p.name not in ('_README.md', 'adr-template.md')])
-print(f"\n{n_adr} ADRs checked: FAIL={counts['FAIL']} WARN={counts['WARN']} INFO={counts['INFO']}")
+n_adr = len([p for p in adr_files if p.name not in ("_README.md", "adr-template.md")])
+print(
+    f"\n{n_adr} ADRs checked: FAIL={counts['FAIL']} WARN={counts['WARN']} INFO={counts['INFO']}"
+)
 sys.exit(1 if counts["FAIL"] else 0)
