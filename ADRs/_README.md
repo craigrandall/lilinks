@@ -30,13 +30,13 @@ The repository's ADR checker enforces structural and reference rules. Passing th
 
 ## Current records
 
-The following records are currently proposed and remain subject to review:
+The following decisions were accepted by Craig on 2026-12-30:
 
 - [Activity ID timestamp decoding](activity-id-timestamp-decoding.md)
 - [LinkedIn URL validation and normalization](linkedin-url-validation-and-normalization.md)
 - [CSV output contract](csv-output-contract.md)
 
-Do not infer acceptance from their presence in the repository.
+Their accepted status is recorded in each ADR's YAML front matter and status history. Acceptance records the project's decisions; it does not elevate implementation tests into independent evidence of LinkedIn platform behavior.
 
 ## Resources
 

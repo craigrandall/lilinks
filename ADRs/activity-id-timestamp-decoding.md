@@ -1,5 +1,5 @@
 ---
-status: "proposed"
+status: "accepted"
 date: 2026-12-30
 decision-makers: Craig
 consulted: ChatGPT
@@ -8,7 +8,7 @@ informed: n/a — single-developer project
 
 # Decode the timestamp carried in LinkedIn activity IDs
 
-*Status history: proposed 2026-12-30 for review. This record documents the current implementation and a proposed decision; it does not assert when or why the original implementation decision was made.*
+*Status history: proposed 2026-12-30 for review; accepted 2026-12-30 by Craig.*
 
 ## Context and Problem Statement
 
@@ -32,7 +32,7 @@ The project needs an explicit contract for what this decoded value means. In par
 
 ## Decision Outcome
 
-Chosen option: "Decode the timestamp locally using the upper bits of the activity ID", as a proposed decision for review.
+Chosen option: "Decode the timestamp locally using the upper bits of the activity ID".
 
 The proposed decoding rule is:
 

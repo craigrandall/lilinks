@@ -156,7 +156,7 @@ lilinks/
 
 The timestamp is derived from the activity ID; it is not retrieved from LinkedIn's authoritative publication metadata. Decoding does not prove that a post exists or independently verify when its author published it. Reposts and other activity types may require additional interpretation. The utility does not validate decoded timestamps against LinkedIn.
 
-The URL checks are implementation-level acceptance rules, not a complete specification of every URL LinkedIn may issue. See the proposed ADRs in [ADRs](ADRs/_README.md) for the decisions and evidence currently documented.
+The URL checks are implementation-level acceptance rules, not a complete specification of every URL LinkedIn may issue. See the accepted [Architecture Decision Records](ADRs/_README.md) for the project's documented decisions and their evidence and limitations.
 
 ## Dependencies
 

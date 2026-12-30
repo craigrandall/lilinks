@@ -1,5 +1,5 @@
 ---
-status: "proposed"
+status: "accepted"
 date: 2026-12-30
 decision-makers: Craig
 consulted: ChatGPT
@@ -8,7 +8,7 @@ informed: n/a — single-developer project
 
 # Define the CSV output contract
 
-*Status history: proposed 2026-12-30 for review. This record documents the current CSV output behavior and a proposed decision; it does not assert when or why the original implementation decision was made.*
+*Status history: proposed 2026-12-30 for review; accepted 2026-12-30 by Craig.*
 
 ## Context and Problem Statement
 
@@ -34,7 +34,7 @@ The current implementation writes two columns, `timestamp_utc` and `url`, in tha
 
 ## Decision Outcome
 
-Chosen option: "Use a two-column CSV with explicit invalid-record retention and atomic replacement", as a proposed decision for review.
+Chosen option: "Use a two-column CSV with explicit invalid-record retention and atomic replacement".
 
 The proposed CSV contract is:
 
