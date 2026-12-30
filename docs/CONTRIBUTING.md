@@ -1,0 +1,1 @@
+This document's responsibility: Development environment, verification gate, test and fixture rules, documentation ownership, ADR rules

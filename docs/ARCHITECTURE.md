@@ -1,0 +1,1 @@
+This document's responsibility: Current processing pipeline, function responsibilities, trust boundaries, output contract, non-goals

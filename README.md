@@ -1,4 +1,4 @@
-# LinkedIn Post Time
+# lilinks
 
 A lightweight Python utility that extracts UTC timestamps encoded in LinkedIn post URLs and produces a CSV containing the posting timestamp and cleaned URL.
 

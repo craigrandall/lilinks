@@ -1,6 +1,6 @@
 
 [project]
-name = "linkedin-post-time"
+name = "lilinks"
 version = "0.1.0"
 description = "Extract UTC timestamps from LinkedIn post URLs and generate CSV files."
 readme = "README.md"
