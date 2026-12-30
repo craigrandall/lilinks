@@ -2,7 +2,7 @@
 
 ## Purpose and scope
 
-This document describes the current implementation of lilinks: its processing flow, module responsibilities, trust boundaries, output behavior, and non-goals. It documents the code as it exists; proposed decisions in the ADR directory are not automatically accepted implementation requirements.
+This document describes the current implementation of lilinks: its processing flow, module responsibilities, trust boundaries, output behavior, and non-goals. It documents the code as it exists and identifies the accepted decisions recorded in the ADR directory.
 
 ## Processing flow
 
