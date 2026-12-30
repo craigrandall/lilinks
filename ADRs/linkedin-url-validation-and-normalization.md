@@ -1,5 +1,5 @@
 ---
-status: "proposed"
+status: "accepted"
 date: 2026-12-30
 decision-makers: Craig
 consulted: ChatGPT
@@ -8,7 +8,7 @@ informed: n/a — single-developer project
 
 # Validate and normalize LinkedIn post URLs
 
-*Status history: proposed 2026-12-30 for review. This record documents the current URL validation and normalization behavior and a proposed decision; it does not assert when or why the original implementation decision was made.*
+*Status history: proposed 2026-12-30 for review; accepted 2026-12-30 by Craig.*
 
 ## Context and Problem Statement
 
@@ -35,7 +35,7 @@ This ADR concerns URL validation and normalization. It does not define the times
 
 ## Decision Outcome
 
-Chosen option: "Accept LinkedIn-hosted HTTP and HTTPS URLs containing a recognized activity ID, and normalize them", as a proposed decision for review.
+Chosen option: "Accept LinkedIn-hosted HTTP and HTTPS URLs containing a recognized activity ID, and normalize them".
 
 The proposed URL contract is:
 
