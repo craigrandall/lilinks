@@ -37,7 +37,7 @@ This ADR concerns URL validation and normalization. It does not define the times
 
 Chosen option: "Accept LinkedIn-hosted HTTP and HTTPS URLs containing a recognized activity ID, and normalize them".
 
-The proposed URL contract is:
+The URL contract is:
 
 1. Accept only `http` and `https` schemes.
 2. Accept the hostname `linkedin.com` or a hostname ending in `.linkedin.com`, without regard to hostname case.
@@ -52,7 +52,7 @@ The proposed URL contract is:
 
 The current activity marker expression supports both `activity-` and `activity:` representations, including forms encountered in `/posts/` paths and `/feed/update/` paths. Matching is case-insensitive. An ID must contain exactly 19 digits and be followed by a recognized boundary or the end of the URL.
 
-The proposed decision does not claim that every LinkedIn URL containing an activity ID is supported. The accepted formats are those covered by the implementation and its tests.
+This decision does not claim that every LinkedIn URL containing an activity ID is supported. The accepted formats are those covered by the implementation and its tests.
 
 ### Consequences
 
