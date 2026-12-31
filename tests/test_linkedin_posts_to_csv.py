@@ -629,7 +629,10 @@ def test_reject_multiple_activity_ids_in_one_url():
 
 
 def test_accept_colon_activity_marker():
-    url = "https://www.linkedin.com/feed/update/urn:li:activity:7056205139929366529/"
+    url = (
+        "https://www.linkedin.com/feed/update/"
+        "urn:li:activity:7056205139929366529/"
+    )
 
     assert extract_post_id(url) == 7056205139929366529
 
