@@ -49,6 +49,8 @@ The implementation retains its current timestamp range checks:
 * Activity IDs must be positive and no greater than `(1 << 63) - 1`.
 * Decoded timestamps must fall between 2003-01-01 UTC and 2100-01-01 UTC, inclusive.
 
+There is an important mathematical limit in the current accepted ID range: `(2**63 - 1) >> 22` is `2**41 - 1`, or 2,199,023,255,551 milliseconds. That corresponds to 2039-09-07T15:47:35.551Z. Therefore, the current 2100 upper-bound check cannot be reached while IDs remain limited to positive signed 63-bit values. This is an implementation-range observation, not evidence about LinkedIn's intended future ID format.
+
 The decoded timestamp is represented with millisecond precision. The implementation does not apply Twitter's custom Snowflake epoch.
 
 ### Consequences
@@ -56,8 +58,8 @@ The decoded timestamp is represented with millisecond precision. The implementat
 * Good, because decoding is deterministic and requires no network access or credentials.
 * Good, because the existing implementation and CSV field can be retained.
 * Good, because the field's meaning is explicitly narrower than an assertion of authoritative publication time.
-* Bad, because the decoded value may differ from LinkedIn's creation or publication metadata.
-* Bad, because the project cannot independently establish the meaning of every activity ID or every activity type from the available evidence.
+* Bad, because the decoded value differs from LinkedIn's documented creation and publication metadata in the official examples examined.
+* Bad, because the precise internal event represented by the ID timestamp is not documented by LinkedIn.
 * Neutral, because the decoder's arithmetic is straightforward, but the interpretation of the identifier format depends on external evidence.
 
 ### Confirmation
@@ -76,7 +78,7 @@ Relevant implementation and tests:
 * `linkedin_posts_to_csv.py`
 * `tests/test_linkedin_posts_to_csv.py`
 
-These tests establish deterministic implementation behavior. They do not independently establish that the decoded value is identical to LinkedIn's authoritative creation or publication timestamp.
+These tests establish deterministic implementation behavior. They do not independently establish the semantics of the timestamp or prove that it equals LinkedIn's authoritative creation or publication time.
 
 The distinction must remain explicit in the README and in any user-facing description of the CSV field.
 
@@ -90,7 +92,7 @@ This is the current implementation.
 * Good, because it has no third-party runtime dependencies.
 * Good, because it supports incremental processing of large input files.
 * Good, because the implementation is deterministic and testable.
-* Bad, because the decoded value is not independently verified against LinkedIn's publication metadata.
+* Bad, because the decoded value is not identical to LinkedIn's documented `createdAt` or `publishedAt` values in the official examples examined.
 * Bad, because a numeric identifier's encoding does not, by itself, prove the semantics of the resulting timestamp.
 
 ### Retrieve authoritative timestamps from LinkedIn
@@ -118,33 +120,47 @@ Retain URLs but leave the timestamp unavailable unless it is obtained from an au
 
 The current tests include known activity IDs and expected timestamps, UTC and precision checks, and a test showing that the lower 22 bits do not affect the decoded value. These tests confirm implementation behavior; they do not independently establish LinkedIn's timestamp semantics.
 
-LinkedIn's official Posts API documentation publishes numeric post URNs alongside `createdAt`, `publishedAt`, and `lastModifiedAt` fields. Applying the project's right-shift calculation to five numeric IDs in those examples gives the following results. All values are Unix milliseconds.
+LinkedIn's official Posts API and related Images API documentation publish numeric post URNs alongside `createdAt`, `publishedAt`, and `lastModifiedAt` fields. Applying the project's calculation, `decoded_ms = numeric_id >> 22`, to nine unique numeric IDs in those examples gives the following results. All values are Unix milliseconds.
 
-| URN type | Numeric ID | Decoded | createdAt | publishedAt | lastModifiedAt |
-|---|---:|---:|---:|---:|---:|
-| ugcPost | 6856810298419044352 | 1634790968518 | 1634790968743 | 1634790968774 | 1634790968774 |
-| share | 6856921137721544704 | 1634817394667 | 1634817394721 | 1634817394721 | 1634817395768 |
-| share | 6844785523593134080 | 1631924038790 | 1631924038940 | 1631924038940 | 1631924039162 |
-| share | 6864691044148133888 | 1636669884717 | 1636669884769 | 1636669884769 | 1636669884769 |
-| share | 6864768486615375872 | 1636688348440 | 1636688348505 | 1636688348505 | 1636688348559 |
+| URN type | Numeric ID | Decoded | createdAt | publishedAt | lastModifiedAt | Decoded − createdAt |
+|---|---:|---:|---:|---:|---:|---:|
+| ugcPost | 6856810298419044352 | 1634790968518 | 1634790968743 | 1634790968774 | 1634790968774 | −225 |
+| share | 6856921137721544704 | 1634817394667 | 1634817394721 | 1634817394721 | 1634817395768 | −54 |
+| share | 6844785523593134080 | 1631924038790 | 1631924038940 | 1631924038940 | 1631924039162 | −150 |
+| share | 6856904634360066048 | 1634813459959 | 1634813460041 | 1634813460041 | 1634814069101 | −82 |
+| share | 6864691044148133888 | 1636669884717 | 1636669884769 | 1636669884769 | 1636669884769 | −52 |
+| share | 6864768486615375872 | 1636688348440 | 1636688348505 | 1636688348505 | 1636688348559 | −65 |
+| share | 6876614985750310912 | 1639512773931 | 1639512774185 | 1639512774391 | 1639512853791 | −254 |
+| share | 6927408039457087488 | 1651622781624 | 1651622781932 | 1651622781932 | 1651622781932 | −308 |
+| share | 6927408326569783296 | 1651622850077 | 1651622850346 | 1651622850346 | 1651622850346 | −269 |
 
-The decoded value is earlier than `createdAt` in all five examples, by 225, 54, 150, 52, and 65 milliseconds respectively. The examples do not show a constant offset. In the first example, `publishedAt` is 31 ms later than `createdAt`; in the other four examples, `publishedAt` equals `createdAt`. `lastModifiedAt` is later still in three examples.
+The decoded value is earlier than `createdAt` in all nine examples, by 52–308 milliseconds. It is also earlier than `publishedAt` in all nine examples. The differences are not constant. In several examples, `lastModifiedAt` is later than both creation and publication, illustrating why these fields must not be conflated.
 
 Sources for the exact IDs and metadata:
 
-* [LinkedIn Posts API — Get Posts by URN sample response](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api?view=li-lms-2026-08) — ugcPost ID `6856810298419044352`.
-* [LinkedIn Posts API — Find Posts by Authors sample response](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api?view=li-lms-2026-08) — share ID `6856921137721544704`.
-* [LinkedIn Posts API — Batch Get sample response](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api?view=li-lms-2026-08) — share ID `6844785523593134080`.
-* [LinkedIn Posts API — Get Posts by URN sample response](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api?view=li-lms-2026-08) — share IDs `6864691044148133888` and `6864768486615375872`.
+* [LinkedIn Posts API — Get Posts by URN sample response](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api?view=li-lms-2026-11) — ugcPost ID `6856810298419044352`.
+* [LinkedIn Posts API — Batch Get and Find Posts by Authors sample responses](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api?view=li-lms-2026-11) — share IDs `6844785523593134080`, `6856921137721544704`, and `6856904634360066048`.
+* [LinkedIn Posts API — later Get Posts by URN examples](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api?view=li-lms-2026-11) — share IDs `6864691044148133888` and `6864768486615375872`.
+* [LinkedIn Images API — Get Image content and Batch Get Image Content sample responses](https://learn.microsoft.com/en-us/linkedin/marketing/integrations/community-management/shares/images-api?view=li-lms-2026-10) — share IDs `6876614985750310912`, `6927408039457087488`, and `6927408326569783296`.
 
-These are examples published in LinkedIn's API documentation, not observations independently collected from live posts. They establish that the documented numeric post IDs and metadata fields do not match the right-shift result exactly in these five cases. They do not establish why the differences exist, whether the same behavior applies to activity IDs in every public URL form, or whether the relationship is consistent across all post types and eras. In particular, the sample set is small and contains one ugcPost and four share IDs.
+LinkedIn's [Post Schema](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/post-api-schema?view=li-lms-2026-04) defines `createdAt` as the time the resource was created, `publishedAt` as the time the content was published, and `lastModifiedAt` as the time the resource was last modified. It describes `id` as a unique URN, but does not document the numeric ID's bit layout or state that an ID-derived timestamp equals any of these fields.
 
-An independent technical investigation also reports a 54 ms discrepancy for one of these examples:
+These are examples published in LinkedIn's API documentation, not observations independently collected from live posts. They establish that the numeric IDs in these documented `share` and `ugcPost` URNs do not decode to the exact documented creation or publication milliseconds in these nine examples. The decoded value precedes `createdAt` by a small, varying amount. That pattern is consistent with, but does not prove, an ID-generation event occurring shortly before the resource's recorded creation. It does not establish the internal event represented by the ID timestamp, nor prove that the same relationship applies to numeric `activity` URNs in every public URL form, post type, or historical period.
+
+An independent technical investigation reports a 54 ms discrepancy for one of the same official API examples:
 
 * [Signal & Shadow: LinkedIn OSINT post ID investigation](https://signalandshadow.io/p/linkedin-osint-post-id)
 
-That report is corroborating analysis of the same documented example, not an additional independent data point.
+That report corroborates the arithmetic for an already-counted sample; it is not an additional independent data point.
 
-The evidence does not support applying a fixed offset or correction. It also does not justify describing the decoded value as LinkedIn's authoritative creation or publication time. Retain the narrower identifier-derived meaning unless stronger evidence establishes a different interpretation.
+A separate reverse-engineering project documents a captured LinkedIn Voyager profile-post response containing a numeric `urn:li:activity` ID and its corresponding public activity URL. Its author explicitly says that the displayed `createdAt` value is derived from the activity ID because the Voyager Update entity contains no date field. This is evidence that the same decoding convention is applied to live activity IDs, but it is not independent validation of the timestamp's meaning:
 
-The decision should be revisited if reliable evidence establishes a different interpretation of the activity ID, or if the project changes its requirements to provide authoritative publication metadata.
+* [SharmaNityam/linkedin-profile-api](https://github.com/SharmaNityam/linkedin-profile-api), especially its [documented post response and derivation notes](https://github.com/SharmaNityam/linkedin-profile-api).
+
+A separate investigation of LinkedIn's public post page describes the same first-41-bit extraction and warns that a timestamp observed in the activity-feed DOM can represent republication rather than original publication. It restricts its extraction to the direct post page to avoid that confounder. This is useful context, not an independent absolute-time comparison:
+
+* [Timestamps and LinkedIn](https://maynier.eu/blog/2025/08/02/timestamps-and-linkedin/).
+
+The evidence does not support applying a fixed offset or correction. It supports retaining the field as an **ID-derived timestamp**, not describing it as the post's publication timestamp or as an exact copy of LinkedIn's `createdAt` value. The precise internal event represented by the timestamp remains undocumented.
+
+The decision should be revisited if reproducible, independently timestamped observations establish a different interpretation of the activity ID, or if the project changes its requirements to provide authoritative publication metadata.

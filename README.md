@@ -85,7 +85,7 @@ The activity ID is a 19-digit integer. The implementation obtains the candidate 
 timestamp_ms = post_id >> 22
 ```
 
-The lower 22 bits do not contribute to the decoded timestamp. The resulting value is converted to a timezone-aware UTC datetime. The implementation also rejects IDs outside its configured numeric range and decoded timestamps outside 2003-01-01 through 2100-01-01 UTC.
+The lower 22 bits do not contribute to the decoded timestamp. The resulting value is converted to a timezone-aware UTC datetime. The implementation also rejects IDs outside its configured numeric range and decoded timestamps outside 2003-01-01 through 2100-01-01 UTC. With the current positive signed 63-bit ID limit and 22-bit shift, however, the largest mathematically representable decoded value is 2039-09-07T15:47:35.551Z; the 2100 upper check is therefore unreachable under the current ID limit.
 
 This is a deterministic decoding rule implemented by this project. It is not a claim that every decoded value equals LinkedIn's authoritative publication time.
 
