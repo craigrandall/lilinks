@@ -50,9 +50,9 @@ The implementation calculates:
 timestamp_ms = post_id >> 22
 ```
 
-It interprets the result as Unix milliseconds and returns a timezone-aware UTC datetime. IDs must be greater than zero and no greater than `(1 << 63) - 1`. The decoded timestamp must fall between 2003-01-01 and 2100-01-01 UTC, inclusive.
+It interprets the result as Unix milliseconds and returns a timezone-aware UTC datetime. IDs must be greater than zero and no greater than `(1 << 63) - 1`. The decoded timestamp must fall between 2003-01-01 and 2100-01-01 UTC, inclusive. However, with the current positive signed 63-bit ID limit, shifting right by 22 bits can produce at most `2**41 - 1` milliseconds, which is 2039-09-07T15:47:35.551Z. The configured 2100 upper check is therefore unreachable under the current ID limit.
 
-This is an activity-ID-derived timestamp. It is not authoritative LinkedIn publication metadata and does not independently establish publication time, existence, or activity type. The distinction is important when consuming the CSV: the field name `timestamp_utc` describes the value's representation and timezone, not an external verification guarantee.
+This is an activity-ID-derived timestamp. LinkedIn does not document the numeric ID's bit layout or the exact event represented by the decoded value. It is not authoritative LinkedIn publication metadata and does not independently establish publication time, existence, or activity type. The distinction is important when consuming the CSV: the field name `timestamp_utc` describes the value's representation and timezone, not an external verification guarantee.
 
 ## Output and failure behavior
 
