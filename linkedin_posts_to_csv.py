@@ -199,10 +199,7 @@ def clean_linkedin_url(url: str) -> str:
             or hostname.startswith(".")
             or hostname.endswith(".")
             or ".." in hostname
-            or not (
-                hostname == "linkedin.com"
-                or hostname.endswith(".linkedin.com")
-            )
+            or not (hostname == "linkedin.com" or hostname.endswith(".linkedin.com"))
         ):
             raise ValueError("URL does not belong to linkedin.com.")
 
