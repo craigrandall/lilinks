@@ -11,7 +11,7 @@ LinkedIn Post URL Timestamp Extractor
 
 PURPOSE
 -------
-Extract the UTC posting timestamp encoded in LinkedIn post activity IDs and
+Extract the UTC timestamp encoded in LinkedIn post activity IDs and
 produce a CSV containing the timestamp and cleaned LinkedIn post URL.
 
 The timestamp is decoded locally from the 19-digit activity ID. No LinkedIn
@@ -93,13 +93,13 @@ PROCESSING CHARACTERISTICS
 
 TIMESTAMP ACCURACY
 ------------------
-The decoder extracts the timestamp encoded in the LinkedIn activity ID.
+The decoder extracts a timestamp from the LinkedIn activity ID and
+interprets the result as Unix milliseconds since the Unix epoch. It does not
+use Twitter's custom Snowflake epoch.
 
-LinkedIn's timestamp is represented in Unix milliseconds. It does not use
-Twitter's custom Snowflake epoch.
-
-The decoded timestamp is not independently verified against LinkedIn's
-publication metadata.
+The exact event represented by the ID-derived value is not documented by
+LinkedIn. The value is not independently verified against LinkedIn's creation
+or publication metadata.
 
 ===============================================================================
 """
@@ -154,10 +154,11 @@ def extract_post_id(url: str) -> int:
 
 def decode_timestamp(post_id: int) -> datetime:
     """
-    Decode the timestamp embedded in a LinkedIn activity ID.
+    Decode the timestamp derived from a LinkedIn activity ID.
 
-    The upper 41 bits represent Unix milliseconds.
-    The lower 22 bits contain non-timestamp information.
+    The implementation shifts right by 22 bits and interprets the result as
+    Unix milliseconds. LinkedIn does not document the exact semantics of this
+    ID-derived timestamp.
     """
 
     if not 0 < post_id <= MAX_POST_ID:
