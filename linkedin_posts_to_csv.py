@@ -136,12 +136,15 @@ def extract_post_id(url: str) -> int:
     """Extract the 19-digit LinkedIn activity ID."""
 
     normalized_url = clean_linkedin_url(url)
-    match = POST_ID_PATTERN.search(normalized_url)
+    matches = list(POST_ID_PATTERN.finditer(normalized_url))
 
-    if not match:
+    if not matches:
         raise ValueError("No valid 19-digit activity ID found.")
 
-    post_id = int(match.group(1))
+    if len(matches) > 1:
+        raise ValueError("Multiple activity IDs found.")
+
+    post_id = int(matches[0].group(1))
 
     if not 0 < post_id <= MAX_POST_ID:
         raise ValueError("Activity ID is outside the valid range.")
@@ -189,17 +192,31 @@ def clean_linkedin_url(url: str) -> str:
         parts = urlsplit(url)
 
         hostname = (parts.hostname or "").lower()
+        scheme = parts.scheme.lower()
 
-        if not (hostname == "linkedin.com" or hostname.endswith(".linkedin.com")):
+        if (
+            not hostname
+            or hostname.startswith(".")
+            or hostname.endswith(".")
+            or ".." in hostname
+            or not (
+                hostname == "linkedin.com"
+                or hostname.endswith(".linkedin.com")
+            )
+        ):
             raise ValueError("URL does not belong to linkedin.com.")
 
-        if parts.scheme.lower() not in ("http", "https"):
+        if scheme not in ("http", "https"):
             raise ValueError("Unsupported URL scheme.")
 
         if parts.username or parts.password:
             raise ValueError("URL credentials are not permitted.")
 
-        if parts.port not in (None, 80, 443):
+        if parts.netloc.endswith(":"):
+            raise ValueError("URL port must not be empty.")
+
+        expected_port = 80 if scheme == "http" else 443
+        if parts.port not in (None, expected_port):
             raise ValueError("Unexpected URL port.")
 
         if not parts.path:
