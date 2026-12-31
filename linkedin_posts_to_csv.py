@@ -206,7 +206,7 @@ def clean_linkedin_url(url: str) -> str:
         if scheme not in ("http", "https"):
             raise ValueError("Unsupported URL scheme.")
 
-        if parts.username or parts.password:
+        if parts.username is not None or parts.password is not None:
             raise ValueError("URL credentials are not permitted.")
 
         if parts.netloc.endswith(":"):
