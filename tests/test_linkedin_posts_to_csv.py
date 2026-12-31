@@ -151,6 +151,7 @@ class TestURLNormalization:
             "ftp://www.linkedin.com/posts/activity-7218859278495813634",
             "javascript://linkedin.com/posts/activity-7218859278495813634",
             "https://user:password@www.linkedin.com/posts/activity-7218859278495813634",
+            "https://@www.linkedin.com/posts/activity-7218859278495813634",
             "https://www.linkedin.com:8080/posts/activity-7218859278495813634",
             "https://www.linkedin.com",
             "www.linkedin.com/posts/activity-7218859278495813634",
