@@ -1,7 +1,7 @@
 
 [project]
 name = "lilinks"
-version = "0.1.0"
+version = "0.1.2"
 description = "Extract UTC timestamps from LinkedIn post URLs and generate CSV files."
 readme = "README.md"
 requires-python = ">=3.11"
