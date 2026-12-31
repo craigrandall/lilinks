@@ -49,6 +49,8 @@ The implementation retains its current timestamp range checks:
 * Activity IDs must be positive and no greater than `(1 << 63) - 1`.
 * Decoded timestamps must fall between 2003-01-01 UTC and 2100-01-01 UTC, inclusive.
 
+There is an important mathematical limit in the current accepted ID range: `(2**63 - 1) >> 22` is `2**41 - 1`, or 2,199,023,255,551 milliseconds. That corresponds to 2039-09-07T15:47:35.551Z. Therefore, the current 2100 upper-bound check cannot be reached while IDs remain limited to positive signed 63-bit values. This is an implementation-range observation, not evidence about LinkedIn's intended future ID format.
+
 The decoded timestamp is represented with millisecond precision. The implementation does not apply Twitter's custom Snowflake epoch.
 
 ### Consequences
@@ -153,7 +155,7 @@ That report corroborates the arithmetic for an already-counted sample; it is not
 
 A separate reverse-engineering project documents a captured LinkedIn Voyager profile-post response containing a numeric `urn:li:activity` ID and its corresponding public activity URL. Its author explicitly says that the displayed `createdAt` value is derived from the activity ID because the Voyager Update entity contains no date field. This is evidence that the same decoding convention is applied to live activity IDs, but it is not independent validation of the timestamp's meaning:
 
-* [SharmaNityam/linkedin-profile-api](https://github.com/SharmaNityam/linkedin-profile-api), especially its [documented post response and derivation notes](https://github.com/SharmaNityam/linkedin-profile-api#-getpost).
+* [SharmaNityam/linkedin-profile-api](https://github.com/SharmaNityam/linkedin-profile-api), especially its [documented post response and derivation notes](https://github.com/SharmaNityam/linkedin-profile-api).
 
 A separate investigation of LinkedIn's public post page describes the same first-41-bit extraction and warns that a timestamp observed in the activity-feed DOM can represent republication rather than original publication. It restricts its extraction to the direct post page to avoid that confounder. This is useful context, not an independent absolute-time comparison:
 
