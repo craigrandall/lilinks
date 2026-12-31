@@ -20,7 +20,7 @@ The project needs an explicit contract for what this decoded value means. In par
 
 * Deterministic local decoding without requiring LinkedIn API access, authentication, scraping, or third-party runtime dependencies.
 * Consistent UTC output with millisecond precision.
-* An explicit and supportable statement about what the decoded timestamp represents.
+* An explicit and supportable statement about what the decoded value represents.
 * Compatibility with the current implementation and existing output.
 * Transparency about the limits of available independent evidence.
 
@@ -34,7 +34,7 @@ The project needs an explicit contract for what this decoded value means. In par
 
 Chosen option: "Decode the timestamp locally using the upper bits of the activity ID".
 
-The proposed decoding rule is:
+The decoding rule is:
 
 ```python
 timestamp_ms = activity_id >> 22
@@ -116,20 +116,35 @@ Retain URLs but leave the timestamp unavailable unless it is obtained from an au
 
 ### Evidence and limitations
 
-The current tests include known activity IDs and expected timestamps, UTC and precision checks, and a test showing that the lower 22 bits do not affect the decoded value.
+The current tests include known activity IDs and expected timestamps, UTC and precision checks, and a test showing that the lower 22 bits do not affect the decoded value. These tests confirm implementation behavior; they do not independently establish LinkedIn's timestamp semantics.
 
-These tests confirm the implementation's behavior against its expected values. They are not independent evidence that the values are LinkedIn's authoritative publication timestamps.
+LinkedIn's official Posts API documentation publishes numeric post URNs alongside `createdAt`, `publishedAt`, and `lastModifiedAt` fields. Applying the project's right-shift calculation to five numeric IDs in those examples gives the following results. All values are Unix milliseconds.
 
-LinkedIn's official Posts API documentation exposes separate `createdAt`, `publishedAt`, and `lastModifiedAt` fields. This distinction reinforces the need to avoid conflating an identifier-derived timestamp with any one of those metadata fields.
+| URN type | Numeric ID | Decoded | createdAt | publishedAt | lastModifiedAt |
+|---|---:|---:|---:|---:|---:|
+| ugcPost | 6856810298419044352 | 1634790968518 | 1634790968743 | 1634790968774 | 1634790968774 |
+| share | 6856921137721544704 | 1634817394667 | 1634817394721 | 1634817394721 | 1634817395768 |
+| share | 6844785523593134080 | 1631924038790 | 1631924038940 | 1631924038940 | 1631924039162 |
+| share | 6864691044148133888 | 1636669884717 | 1636669884769 | 1636669884769 | 1636669884769 |
+| share | 6864768486615375872 | 1636688348440 | 1636688348505 | 1636688348505 | 1636688348559 |
 
-* [LinkedIn Posts API documentation](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api?view=li-lms-2026-08)
+The decoded value is earlier than `createdAt` in all five examples, by 225, 54, 150, 52, and 65 milliseconds respectively. The examples do not show a constant offset. In the first example, `publishedAt` is 31 ms later than `createdAt`; in the other four examples, `publishedAt` equals `createdAt`. `lastModifiedAt` is later still in three examples.
 
-An independent technical investigation applied the same right-shift calculation to a numeric identifier in an official LinkedIn API example. Its result differed from the example's documented `createdAt` and `publishedAt` values by 54 milliseconds.
+Sources for the exact IDs and metadata:
+
+* [LinkedIn Posts API — Get Posts by URN sample response](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api?view=li-lms-2026-08) — ugcPost ID `6856810298419044352`.
+* [LinkedIn Posts API — Find Posts by Authors sample response](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api?view=li-lms-2026-08) — share ID `6856921137721544704`.
+* [LinkedIn Posts API — Batch Get sample response](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api?view=li-lms-2026-08) — share ID `6844785523593134080`.
+* [LinkedIn Posts API — Get Posts by URN sample response](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api?view=li-lms-2026-08) — share IDs `6864691044148133888` and `6864768486615375872`.
+
+These are examples published in LinkedIn's API documentation, not observations independently collected from live posts. They establish that the documented numeric post IDs and metadata fields do not match the right-shift result exactly in these five cases. They do not establish why the differences exist, whether the same behavior applies to activity IDs in every public URL form, or whether the relationship is consistent across all post types and eras. In particular, the sample set is small and contains one ugcPost and four share IDs.
+
+An independent technical investigation also reports a 54 ms discrepancy for one of these examples:
 
 * [Signal & Shadow: LinkedIn OSINT post ID investigation](https://signalandshadow.io/p/linkedin-osint-post-id)
 
-That discrepancy is unresolved. The example uses a share URN rather than directly establishing the behavior of every activity ID used in LinkedIn post URLs. It is therefore relevant corroborating evidence, not proof that all activity IDs have the same relationship to publication metadata.
+That report is corroborating analysis of the same documented example, not an additional independent data point.
 
-The project must not characterize the discrepancy as rounding or dismiss it without evidence.
+The evidence does not support applying a fixed offset or correction. It also does not justify describing the decoded value as LinkedIn's authoritative creation or publication time. Retain the narrower identifier-derived meaning unless stronger evidence establishes a different interpretation.
 
-The proposed decision should be revisited if reliable evidence establishes a different interpretation of the activity ID, or if the project changes its requirements to provide authoritative publication metadata.
+The decision should be revisited if reliable evidence establishes a different interpretation of the activity ID, or if the project changes its requirements to provide authoritative publication metadata.
