@@ -151,6 +151,7 @@ class TestURLNormalization:
             "ftp://www.linkedin.com/posts/activity-7218859278495813634",
             "javascript://linkedin.com/posts/activity-7218859278495813634",
             "https://user:password@www.linkedin.com/posts/activity-7218859278495813634",
+            "https://@www.linkedin.com/posts/activity-7218859278495813634",
             "https://www.linkedin.com:8080/posts/activity-7218859278495813634",
             "https://www.linkedin.com",
             "www.linkedin.com/posts/activity-7218859278495813634",
@@ -596,3 +597,90 @@ class TestCommandLine:
 )
 def test_extract_post_id_from_golden_links(url, expected):
     assert extract_post_id(url) == expected
+
+
+# ---------------------------------------------------------------------------
+# URL and activity-marker boundary coverage
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://www.linkedin.com/posts/activity-123456789012345678",
+        "https://www.linkedin.com/posts/activity-12345678901234567890",
+        "https://www.linkedin.com/posts/activity_7218859278495813634",
+        "https://www.linkedin.com/posts/activity-7218859278495813634x",
+        "https://www.linkedin.com/posts/xactivity-7218859278495813634",
+    ],
+)
+def test_reject_malformed_activity_markers(url):
+    with pytest.raises(ValueError):
+        extract_post_id(url)
+
+
+def test_reject_multiple_activity_ids_in_one_url():
+    url = (
+        "https://www.linkedin.com/posts/"
+        "activity-7218859278495813634/activity-7357083005376458752"
+    )
+
+    with pytest.raises(ValueError, match="Multiple activity IDs"):
+        extract_post_id(url)
+
+
+def test_accept_colon_activity_marker():
+    url = "https://www.linkedin.com/feed/update/urn:li:activity:7056205139929366529/"
+
+    assert extract_post_id(url) == 7056205139929366529
+
+
+def test_accept_activity_marker_case_insensitively():
+    url = "https://www.linkedin.com/posts/ACTIVITY-7218859278495813634"
+
+    assert extract_post_id(url) == 7218859278495813634
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://.linkedin.com/posts/activity-7218859278495813634",
+        "https://www.linkedin.com./posts/activity-7218859278495813634",
+        "https://foo..linkedin.com/posts/activity-7218859278495813634",
+        "https://linkedin.com.evil.example/posts/activity-7218859278495813634",
+        "https://notlinkedin.com/posts/activity-7218859278495813634",
+    ],
+)
+def test_reject_malformed_or_deceptive_linkedin_hosts(url):
+    with pytest.raises(ValueError):
+        clean_linkedin_url(url)
+
+
+@pytest.mark.parametrize(
+    ("scheme", "port"),
+    [
+        ("http", 80),
+        ("https", 443),
+    ],
+)
+def test_accept_scheme_specific_default_port(scheme, port):
+    url = (
+        f"{scheme}://www.linkedin.com:{port}/posts/"
+        "username_activity-7218859278495813634"
+    )
+
+    assert clean_linkedin_url(url) == url
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://www.linkedin.com:80/posts/activity-7218859278495813634",
+        "http://www.linkedin.com:443/posts/activity-7218859278495813634",
+        "https://www.linkedin.com:/posts/activity-7218859278495813634",
+        "https://www.linkedin.com:abc/posts/activity-7218859278495813634",
+    ],
+)
+def test_reject_mismatched_empty_or_invalid_ports(url):
+    with pytest.raises(ValueError):
+        clean_linkedin_url(url)
